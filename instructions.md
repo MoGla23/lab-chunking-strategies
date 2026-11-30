@@ -6,54 +6,80 @@
 > request back into this repository. An AI reviewer will check your PR against `rubric.md` and
 > leave feedback directly on the PR. See `README.md` for the full workflow.
 
-## Learning Goal
+**Scenario**  
+You're working on a RAG system for a client who wants to query information from both a podcast transcript about Trustworthy AI and a PDF document on the same topic. Different content types require different chunking strategies, and you need to explore multiple approaches to find the optimal solution.
 
-You will build or evaluate one Different Ways to Chunk Podcast and PDF path and prove the answer is grounded in inspectable evidence.
+**Learning Objectives**
+- [ ] Implement multiple chunking strategies (fixed-size, semantic, recursive character)
+- [ ] Compare chunking approaches for audio transcripts vs PDF documents
+- [ ] Understand how chunk size and overlap affect retrieval quality
+- [ ] Evaluate chunking results visually and quantitatively
+- [ ] Make informed recommendations about chunking strategies for different content types
 
-## Working Context
+**Estimated Time:** 90-120 minutes
 
-This lab focuses on the chain between source material, tool behavior, and final answer.
-You keep the system small enough to trace one query, one retrieval or tool step, and one final output.
-The proof should show grounding, not just a successful response.
+**Prerequisites:**
+- [ ] Basic understanding of RAG concepts
+- [ ] Familiarity with Python and Jupyter notebooks
+- [ ] Knowledge of text processing libraries
 
-## Proof of Learning
+---
 
-Submit one `lab_proof.md` with the code or workflow, one query, retrieved or tool evidence, final output, and one failure or limitation.
+## Core path
 
-## Pseudocode
+1. Complete **Step 1: Setup and Data Loading**.
+2. Complete **Step 2: Implement Fixed-Size Chunking**.
+3. Complete **Step 3: Implement Recursive Character Chunking**.
+4. Complete **Step 4: Implement Token-Based Chunking**.
+5. Complete **Step 6: Visualize and Compare Results**.
+6. Complete **Step 7: Analyze Chunk Quality**.
+7. Complete **Step 8: Make Recommendations**.
 
-```text
-INPUT: source documents, tool result, or user query
-DECIDE: retrieval, tool, agent, or guardrail path
-BUILD: prepare source -> run path -> capture output
-VERIFY: inspect evidence that supports the answer
-EXPLAIN: identify one grounding risk or failure mode
-```
+> **Work requirement:** The tips provide guidance and partial templates. They do not provide the complete solution. You must do the work, run the checks, and explain your own result.
 
-## Prompt Discipline
+## Introduction
 
-Use AI for review, debugging, or critique. Do not ask it to produce the final artifact or final answer.
+Chunking is a critical step in building effective RAG systems. The way you split documents directly impacts retrieval quality, context preservation, and overall system performance. This lab explores different chunking strategies using real-world content: a Trustworthy AI podcast transcript and a Trustworthy AI PDF document.
 
-```text
-Role: Retrieval or agent reviewer
-Task: Review my plan for grounding and verification.
-Inputs: source material, query, tool path, and proof evidence.
-Constraints: Do not produce the final answer. Identify weak grounding and missing traces.
-Output format: three grounding risks, two trace checks, and one simplification.
-Verification: Name the evidence that ties the answer to the source.
-```
+**Why this matters:**
+- Podcast transcripts have natural conversation flow and pauses
+- PDFs have structured sections, headers, and formatting
+- Different chunking strategies preserve different types of context
+- Choosing the wrong strategy can break semantic meaning
 
-## Build
+**Success criteria:**
+- [ ] Successfully chunk both podcast and PDF using at least **2 different strategies**
+- [ ] Visualize and compare chunk characteristics (size, overlap, boundaries)
+- [ ] Document trade-offs between strategies
+- [ ] Make a recommendation for each content type
+
+---
+
+## Reference Materials
+
+**Content Sources:**
+- Trustworthy AI Podcast (to be provided by the TA)
+- Trustworthy AI PDF (to be provided by the TA)
+
+**Documentation:**
+- [LangChain Text Splitters](https://docs.langchain.com/oss/python/integrations/splitters/index#text-splitters)
+- [ChunkViz - Visualize chunking strategies](https://chunkviz.up.railway.app/#explanation)
+- [RecursiveCharacterTextSplitter Documentation](https://python.langchain.com/docs/modules/data_connection/document_transformers/text_splitters/recursive_text_splitter)
+
+---
 
 ## Step-by-Step Instructions
 
 ### Step 1: Setup and Data Loading
 
-Do: Set up your environment and load both content sources.
+**Objective:** Set up your environment and load both content sources.
 
-Do:
+**What to do:**
 1. Create a new Jupyter notebook: `chunking_strategies.ipynb`
 2. Install required packages:
+   ```python
+   !pip install langchain langchain-community pypdf2 python-dotenv openai tiktoken
+   ```
 3. Load environment variables for API keys if needed
 4. Load the podcast audio file
 5. Transcribe the audio file (save it to a local file)
@@ -65,9 +91,9 @@ Do:
 
 ### Step 2: Implement Fixed-Size Chunking
 
-Do: Create fixed-size chunks for both documents.
+**Objective:** Create fixed-size chunks for both documents.
 
-Do:
+**What to do:**
 1. Use `CharacterTextSplitter` with fixed chunk size
 2. Experiment with different sizes: 500, 1000, 2000 characters
 3. Try different overlap values: 0, 50, 100 characters
@@ -82,13 +108,33 @@ Do:
 
 ### Step 3: Implement Recursive Character Chunking
 
-Do: Use recursive character splitting, which tries to preserve semantic boundaries.
+**Objective:** Use recursive character splitting, which tries to preserve semantic boundaries.
 
-Do:
+**What to do:**
 1. Use `RecursiveCharacterTextSplitter` (recommended by LangChain)
 2. Experiment with chunk sizes: 500, 1000, 2000 tokens
 3. Try different separators priority
 4. Compare with fixed-size results
+
+**Code template:**
+<details>
+<summary>Show code for this step (python)</summary>
+
+```python
+# Recursive character chunking (tries to split on paragraphs, then sentences, then words)
+recursive_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,
+    chunk_overlap=200,
+    length_function=len,
+    separators=["\n\n", "\n", ". ", " ", ""]
+)
+
+pdf_chunks_recursive = recursive_splitter.split_text(pdf_text)
+podcast_chunks_recursive = recursive_splitter.split_text(podcast_text)
+
+```
+
+</details>
 
 **Analysis questions:**
 - Does recursive chunking preserve sentence boundaries better?
@@ -99,12 +145,40 @@ Do:
 
 ### Step 4: Implement Token-Based Chunking
 
-Do: Chunk based on token count (more accurate for LLM context windows).
+**Objective:** Chunk based on token count (more accurate for LLM context windows).
 
-Do:
+**What to do:**
 1. Use `TokenTextSplitter` or calculate tokens manually
 2. Chunk to specific token counts (e.g., 500, 1000 tokens)
 3. Compare token-based vs character-based chunking
+
+**Code template:**
+<details>
+<summary>Show code for this step (python)</summary>
+
+```python
+# Token-based chunking
+token_splitter = TokenTextSplitter(
+    chunk_size=500,
+    chunk_overlap=50
+)
+
+pdf_chunks_tokens = token_splitter.split_text(pdf_text)
+podcast_chunks_tokens = token_splitter.split_text(podcast_text)
+
+print(f"PDF: {len(pdf_chunks_tokens)} chunks")
+print(f"Podcast: {len(podcast_chunks_tokens)} chunks")
+
+# Compare actual token counts - IMPORTANT!
+import tiktoken
+encoding = tiktoken.get_encoding("cl100k_base")
+
+for i, chunk in enumerate(pdf_chunks_tokens[:3]):
+    token_count = len(encoding.encode(chunk))
+    print(f"Chunk {i+1}: {token_count} tokens, {len(chunk)} characters")
+```
+
+</details>
 
 ---
 
@@ -112,73 +186,93 @@ Do:
 
 Note: this should be run on Colab for maximum compatibility.
 
-Do: Explore semantic chunking that splits based on meaning rather than size.
+**Objective:** Explore semantic chunking that splits based on meaning rather than size.
 
-Do:
+**What to do:**
 1. Use sentence transformers to find semantic boundaries
 2. Split when semantic similarity drops significantly
 3. Compare with size-based approaches
+
+**Code template:**
+<details>
+<summary>Show code for this step (python)</summary>
+
+```python
+# Semantic chunking (optional advanced approach)
+from sentence_transformers import SentenceTransformer
+import numpy as np
+
+model = SentenceTransformer('all-MiniLM-L6-v2')
+
+def semantic_chunk(text, threshold=0.7):
+    """Split text based on semantic similarity between sentences"""
+    sentences = text.split('. ')
+    if len(sentences) < 2:
+        return [text]
+    
+    embeddings = model.encode(sentences)
+    chunks = []
+    current_chunk = [sentences[0]]
+    
+    for i in range(1, len(sentences)):
+        similarity = np.dot(embeddings[i-1], embeddings[i])
+        if similarity < threshold:
+            chunks.append('. '.join(current_chunk))
+            current_chunk = [sentences[i]]
+        else:
+            current_chunk.append(sentences[i])
+    
+    if current_chunk:
+        chunks.append('. '.join(current_chunk))
+    
+    return chunks
+
+# TIP: Apply to a sample (semantic chunking can be slow on large texts)
+pdf_sample = pdf_text[:5000]  # First 5000 chars
+pdf_chunks_semantic = semantic_chunk(pdf_sample)
+print(f"Semantic chunks from sample: {len(pdf_chunks_semantic)}")
+```
+
+</details>
 
 ---
 
 ### Step 6: Visualize and Compare Results
 
-Do: Create visualizations to compare chunking strategies.
+**Objective:** Create visualizations to compare chunking strategies.
 
-Do:
-1. Build a comparison table of chunk statistics for each strategy:
-
-| Strategy | Avg chunk size (chars) | Min | Max | # of chunks |
-|----------|----------------------|-----|-----|-------------|
-| Fixed-500 | ? | ? | ? | ? |
-| Recursive-1000 | ? | ? | ? | ? |
-| Token-500 | ? | ? | ? | ? |
-
-2. Plot chunk size distributions using `matplotlib`:
-```python
-import matplotlib.pyplot as plt
-
-sizes = [len(chunk.page_content) for chunk in chunks]
-plt.hist(sizes, bins=20)
-plt.xlabel("Chunk size (chars)")
-plt.ylabel("Frequency")
-plt.title("Chunk Size Distribution — Recursive 1000")
-plt.show()
-```
-3. Identify where chunks break: print the last 50 characters of a few chunks and check whether they end mid-sentence
-4. Document trade-offs in a markdown cell
+**What to do:**
+1. Create a comparison table of chunk statistics
+2. Visualize chunk size distributions
+3. Identify where chunks break (sentence boundaries, paragraphs, etc.)
+4. Document trade-offs
 
 ---
 
 ### Step 7: Analyze Chunk Quality
 
-Do: Evaluate chunk quality by checking boundary preservation.
+**Objective:** Evaluate chunk quality by checking boundary preservation.
 
-Do:
-1. Write a function that checks whether each chunk ends with a sentence-ending character (`.`, `?`, `!`):
-```python
-def pct_clean_boundaries(chunks):
-    clean = sum(1 for c in chunks if c.page_content.strip()[-1] in '.?!')
-    return clean / len(chunks) * 100
-
-print(f"Fixed-size: {pct_clean_boundaries(fixed_chunks):.1f}% clean endings")
-print(f"Recursive:  {pct_clean_boundaries(recursive_chunks):.1f}% clean endings")
-```
-2. Compare this metric across all strategies and both document types (podcast vs PDF)
-3. Write 2-3 sentences explaining which strategy preserves context best and why
+**What to do:**
+1. Check how often chunks break in the middle of sentences
+2. Check how often chunks break in the middle of paragraphs
+3. Identify which strategy preserves context best
 
 ---
 
 ### Step 8: Make Recommendations
 
-Do: Document your findings and make recommendations.
+**Objective:** Document your findings and make recommendations.
 
-Do:
+**What to do:**
 1. Create a summary table comparing strategies
 2. Write recommendations for each content type
 3. Explain trade-offs and when to use each approach
 
 **Deliverable template:**
+<details>
+<summary>Show code for this step (markdown)</summary>
+
 ```markdown
 ## Chunking Strategy Recommendations
 
@@ -205,10 +299,16 @@ Do:
 | Semantic | Meaning-based | Computationally expensive | Complex content |
 ```
 
+</details>
+
 ---
 
 ## Submission Guidelines
 
+Submit one `lab_proof.md` with the code or workflow export, one run or query with its input, the evidence it produced, the final output, and one failure or limitation you hit.
+
+- Make `lab_proof.md` the entry point for the reviewer.
+- Keep supporting files next to it and link them from `lab_proof.md`.
 
 ## Extension Activities (Optional)
 
@@ -242,23 +342,40 @@ Do:
 **Issue:** Token-based chunking gives different results than expected
 - **Solution:** Verify your tokenizer matches the model you'll use (e.g., use `tiktoken` with `cl100k_base` for GPT-4).
 
-## Verify
+## Progressive tips and templates
 
-The reviewer can trace one answer back to retrieved content, tool output, or guardrail evidence.
+Use this section after you try the core path.
 
-## Explain
+### Tip 1: Complete one checkpoint
 
-Where could the system produce a plausible but unsupported answer?
+Finish one task and record its evidence before you start the next task.
 
-## Submission Sanity Check
+### Tip 2: Open only the help for the current task
 
-Before you submit:
-- Keep only files for this lab.
-- Name files clearly.
-- Remove secrets, API keys, tokens, and unrelated data.
-- Make `lab_proof.md` the entry point for the reviewer.
+If the lab contains a collapsed code block, open the block for the current step. The block is a partial template. It is not the complete solution.
 
-## Optional Stretch
+### Tip 3: Ask for one missing piece
 
-- Add one targeted improvement: better chunking, reranking, a guardrail, a trace view, or a failure-case test.
-- Create a small demo UI with vibecoding only if it helps inspect sources and answers. Deploy only if it can run safely without exposed secrets.
+If you are stuck, state the task, the result you expected, the result you observed, and the smallest check you tried.
+
+## Learning flow and CFU
+
+Use this workflow for the lab.
+
+1. Complete the core path before you start optional work.
+2. Work on one step at a time. Use a 20-minute work block.
+3. After each block, write one sentence: what changed, what you observed, or what you will check next.
+4. If you are stuck for 10 minutes, stop. Record the symptom, two possible causes, and the smallest next check.
+5. Use AI for explanation, review, or debugging. Keep the final code, evidence, and decisions in your own files.
+
+### CFU check
+
+Submit `lab_proof.md` with these five items:
+
+- The lab goal and the artifact that you changed.
+- One input or run and the evidence that it produced.
+- The final output.
+- One failure, limitation, or unanswered question.
+- One reusable rule for your next lab.
+
+Use short sentences. Name files, commands, inputs, and outputs. This check supports clear technical writing, focused task steps, and structured reflection.
